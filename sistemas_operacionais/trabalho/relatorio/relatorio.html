@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Avaliação de algoritmos de escalonamento de processos</title>
+<style>
+  /* medidas do modelo de artigos da SBC */
+  @page { size: A4; margin: 3.5cm 3cm 2.5cm 3cm; }
+  @page :first { margin-top: 2cm; }
+  body { font: 12pt/1.15 "Times New Roman", Times, serif; margin: 0; color: #000; }
+  .cabecalho { display: grid; grid-template-columns: 3cm 1fr 3cm; align-items: center;
+               text-align: center; font: 10pt/1.25 Arial, Helvetica, sans-serif; margin-bottom: 6pt; }
+  .cabecalho img:first-child { height: 1.8cm; justify-self: start; }
+  .cabecalho img:last-child { height: 1.5cm; justify-self: end; }
+  h1 { font-size: 16pt; text-align: center; margin: 12pt 0 0; }
+  .autores { text-align: center; font-weight: bold; margin-top: 12pt; }
+  .endereco { text-align: center; margin-top: 12pt; }
+  .email { text-align: center; font: 10pt "Courier New", Courier, monospace; margin-top: 6pt; }
+  .resumo { margin: 12pt 0.8cm 0; font-style: italic; text-align: justify; }
+  .resumo b { font-style: normal; }
+  h2 { font-size: 13pt; margin: 12pt 0 0; break-after: avoid; }
+  h3 { font-size: 12pt; margin: 12pt 0 0; break-after: avoid; }
+  p { margin: 6pt 0 0; text-align: justify; text-indent: 1.27cm; hyphens: auto; orphans: 2; widows: 2; }
+  h2 + p, h3 + p { text-indent: 0; }
+  ul, ol { margin: 6pt 0 0; padding-left: 1.27cm; text-align: justify; }
+  code { font: 10pt "Courier New", Courier, monospace; }
+  figure { margin: 10pt 0 0; text-align: center; break-inside: avoid; }
+  figure img { width: 100%; }
+  figcaption, caption { font: bold 10pt/1.2 Arial, Helvetica, sans-serif; margin: 6pt 0.8cm; text-align: center; }
+  table { border-collapse: collapse; margin: 4pt auto 0; font-size: 10pt; break-inside: avoid;
+          border-top: 1pt solid #000; border-bottom: 1pt solid #000; }
+  th, td { padding: 1pt 10pt; text-align: right; }
+  th:first-child, td:first-child { text-align: left; white-space: nowrap; }
+  thead th { border-bottom: 0.6pt solid #000; }
+  tr.grupo td { text-align: left; font-weight: bold; border-top: 0.4pt solid #999; }
+  .referencias p { text-indent: -0.5cm; padding-left: 0.5cm; }
+  .preencher { background: #fff2a8; }
+</style>
+</head>
+<body>
+
+<div class="cabecalho">
+  <img src="figuras/logo_uem.png" alt="Logotipo da UEM">
+  <div>Universidade Estadual de Maringá<br>Centro de Tecnologia<br>Departamento de Informática<br>
+       Disciplina: Sistemas Operacionais<br>Prof. Nilton Luiz Queiroz Junior</div>
+  <img src="figuras/logo_din.png" alt="Logotipo do DIN">
+</div>
+
+<h1>Avaliação de Algoritmos de Escalonamento de Processos</h1>
+<div class="autores"><span class="preencher">Gustavo [Sobrenome] (RA XXXXXX), [Nome do Aluno 2] (RA XXXXXX)</span></div>
+<div class="endereco">Departamento de Informática – Universidade Estadual de Maringá (UEM)<br>Maringá – PR – Brasil</div>
+<div class="email"><span class="preencher">raXXXXXX@uem.br, raXXXXXX@uem.br</span></div>
+
+<div class="resumo"><b>Resumo.</b> Este trabalho apresenta um simulador de escalonamento de processos e compara
+os algoritmos FCFS, Round-Robin e SRTN. Foram feitos testes com processos CPU-bound, I/O-bound e uma mistura dos
+dois. A vazão foi quase igual nos três algoritmos. O SRTN teve o menor tempo de retorno, e o Round-Robin com
+quantum pequeno teve o menor tempo de resposta.</div>
+
+<h2>1. Introdução</h2>
+<p>Quando existem vários processos prontos e apenas uma CPU, o sistema operacional precisa escolher qual deles vai
+executar. Quem faz essa escolha é o escalonador, usando um algoritmo de escalonamento. O algoritmo escolhido muda o
+tempo que cada processo espera.</p>
+<p>O objetivo deste trabalho é implementar um simulador de escalonamento e usá-lo para comparar três algoritmos,
+variando o tipo de processo e o tamanho do quantum.</p>
+
+<h2>2. Referencial teórico</h2>
+<h3>2.1. Conceitos básicos</h3>
+<p>Um processo alterna entre períodos usando a CPU (surtos de CPU) e períodos esperando operações de entrada e
+saída (E/S). Processos CPU-bound têm surtos de CPU longos. Processos I/O-bound têm surtos curtos e fazem E/S com
+frequência (Tanenbaum, 2010).</p>
+<p>Um processo pode estar em execução (usando a CPU), pronto (esperando apenas a CPU) ou bloqueado (esperando um
+evento, como o fim de uma E/S). Com uma única CPU, apenas um processo executa por vez. Quando há mais de um processo
+pronto, o escalonador escolhe qual deles vai executar. Trocar o processo que usa a CPU é chamado de troca de
+contexto.</p>
+<p>Em um algoritmo não preemptivo, o processo só sai da CPU quando termina, bloqueia ou cede a CPU. Em um algoritmo
+preemptivo, o escalonador pode tirar o processo da CPU antes disso, por exemplo ao fim do quantum, que é o tempo
+máximo que um processo pode executar de cada vez. As métricas usadas neste trabalho são:</p>
+<ul>
+  <li>vazão: quantidade de processos concluídos por unidade de tempo;</li>
+  <li>tempo de resposta: tempo entre a chegada do processo e a primeira vez que ele executa;</li>
+  <li>tempo de retorno: tempo entre a chegada do processo e o seu término.</li>
+</ul>
+
+<h3>2.2. FCFS</h3>
+<p>No FCFS (<i>First-Come, First-Served</i>), os processos executam na ordem em que entram na fila de prontos. Ele
+não é preemptivo e é simples de implementar. O problema é que um processo curto pode ter que esperar muito atrás de
+um processo longo. Quando vários processos curtos ficam atrás de um longo, isso é chamado de efeito comboio.</p>
+
+<h3>2.3. Round-Robin</h3>
+<p>No Round-Robin (RR), cada processo executa por no máximo um quantum. Se o quantum acabar, ele volta para o fim
+da fila. Um quantum pequeno faz os processos executarem mais cedo, mas causa muitas trocas de contexto. Com um
+quantum muito grande, o RR funciona igual ao FCFS.</p>
+
+<h3>2.4. SRTN</h3>
+<p>No SRTN (<i>Shortest Remaining Time Next</i>), executa o processo com o menor tempo restante. Se ficar pronto um
+processo com tempo menor que o do atual, ocorre a preempção. A desvantagem é que é preciso saber os tempos de
+execução, e processos longos podem ficar esperando muito.</p>
+
+<h2>3. Desenvolvimento</h2>
+<p>O simulador foi feito em Python, usando apenas a biblioteca padrão. Ele recebe pela linha de comando o arquivo
+de processos, o algoritmo e o quantum (no caso do RR). Cada linha do arquivo representa um processo, no formato
+<code>&lt;CI&gt;: &lt;CPU1&gt;, &lt;ES1&gt;, ..., &lt;CPUn&gt;</code>.</p>
+<p>A simulação avança um ciclo de clock por vez. Em cada ciclo são feitos os seguintes passos:</p>
+<ol>
+  <li>os processos que chegaram entram na fila de prontos;</li>
+  <li>os processos que terminaram a E/S voltam para a fila;</li>
+  <li>o algoritmo verifica se o processo atual deve sofrer preempção;</li>
+  <li>se a CPU estiver livre, o algoritmo escolhe o próximo processo;</li>
+  <li>o processo escolhido executa por um ciclo;</li>
+  <li>se o surto terminou, o processo vai para a E/S ou é encerrado.</li>
+</ol>
+<p>Os algoritmos ficam em duas funções, uma que escolhe o próximo processo e outra que decide quando fazer a
+preempção. Assim, o laço principal é o mesmo para todos.</p>
+<p>Como pede a especificação, há uma única CPU e a troca de contexto não tem custo. Também consideramos que várias
+operações de E/S podem acontecer ao mesmo tempo. Se mais de um processo entrar na fila no mesmo ciclo, entram
+primeiro os que chegaram, depois os que voltaram da E/S e por último o que sofreu preempção. No SRTN, a comparação
+usa o tempo restante do surto atual, e em caso de empate não há preempção.</p>
+
+<h2>4. Ambiente experimental</h2>
+<p>Foi criado um gerador de arquivos com valores aleatórios. Foram usados três cenários, cada um com 10 arquivos de
+50 processos. Cada processo tem de 3 a 8 surtos de CPU e chega de 0 a 10 ciclos depois do anterior. No cenário
+misto, metade dos processos é CPU-bound e metade é I/O-bound. A Tabela 1 mostra os intervalos usados.</p>
+<table>
+  <caption>Tabela 1. Duração dos surtos, em ciclos de clock</caption>
+  <thead><tr><th>Tipo de processo</th><th>Surto de CPU</th><th>E/S</th></tr></thead>
+  <tbody>
+    <tr><td>CPU-bound</td><td>20 a 60</td><td>1 a 10</td></tr>
+    <tr><td>I/O-bound</td><td>1 a 5</td><td>10 a 40</td></tr>
+  </tbody>
+</table>
+<p>Cada arquivo foi executado com FCFS, SRTN e RR com quantum 1, 4, 16 e 64. Os resultados apresentados são a média
+dos 10 arquivos de cada cenário.</p>
+
+<h2>5. Resultados obtidos</h2>
+<p>A Tabela 2 mostra os resultados. A vazão está em processos concluídos a cada 1000 ciclos, e os tempos estão em
+ciclos.</p>
+<table><caption>Tabela 2. Resultados médios por cenário</caption><thead><tr><th>Algoritmo</th><th>Vazão</th><th>Tempo de resposta</th><th>Tempo de retorno</th></tr></thead><tbody><tr class="grupo"><td colspan="4">CPU-bound</td></tr><tr><td>FCFS</td><td>4,48</td><td>965,1</td><td>8528,0</td></tr><tr><td>RR q=1</td><td>4,48</td><td>23,5</td><td>8924,1</td></tr><tr><td>RR q=4</td><td>4,48</td><td>95,3</td><td>8913,8</td></tr><tr><td>RR q=16</td><td>4,48</td><td>370,8</td><td>8858,0</td></tr><tr><td>RR q=64</td><td>4,48</td><td>965,1</td><td>8528,0</td></tr><tr><td>SRTN</td><td>4,48</td><td>2391,0</td><td>6707,5</td></tr><tr class="grupo"><td colspan="4">I/O-bound</td></tr><tr><td>FCFS</td><td>57,91</td><td>47,7</td><td>498,4</td></tr><tr><td>RR q=1</td><td>57,61</td><td>16,4</td><td>507,9</td></tr><tr><td>RR q=4</td><td>57,65</td><td>41,7</td><td>501,0</td></tr><tr><td>RR q=16</td><td>57,91</td><td>47,7</td><td>498,4</td></tr><tr><td>RR q=64</td><td>57,91</td><td>47,7</td><td>498,4</td></tr><tr><td>SRTN</td><td>57,15</td><td>67,6</td><td>416,5</td></tr><tr class="grupo"><td colspan="4">Misto</td></tr><tr><td>FCFS</td><td>8,55</td><td>505,9</td><td>4342,4</td></tr><tr><td>RR q=1</td><td>8,54</td><td>20,8</td><td>2675,9</td></tr><tr><td>RR q=4</td><td>8,54</td><td>73,3</td><td>2776,2</td></tr><tr><td>RR q=16</td><td>8,54</td><td>213,6</td><td>3305,4</td></tr><tr><td>RR q=64</td><td>8,55</td><td>505,9</td><td>4342,4</td></tr><tr><td>SRTN</td><td>8,54</td><td>731,4</td><td>1879,1</td></tr></tbody></table>
+
+<h3>5.1. Vazão</h3>
+<p>A vazão quase não mudou entre os algoritmos. Isso acontece porque os processos precisam da mesma quantidade de
+CPU em todos os casos, e a troca de contexto não tem custo. As pequenas diferenças, principalmente no cenário
+I/O-bound, vêm dos momentos em que a CPU fica parada esperando o fim das operações de E/S.</p>
+
+<h3>5.2. Tempo de resposta</h3>
+<figure><img src="figuras/resposta.png" alt="Figura 1. Tempo de resposta médio"><figcaption>Figura 1. Tempo de resposta médio</figcaption></figure>
+<p>O RR com quantum 1 teve o menor tempo de resposta nos três cenários (Figura 1). No cenário CPU-bound, o valor
+caiu de 965,1 no FCFS para 23,5. Quanto maior o quantum, maior o tempo de resposta, porque um processo novo precisa
+esperar os outros usarem seus quanta.</p>
+<p>No cenário I/O-bound, o RR com quantum 16 ou 64 teve o mesmo resultado do FCFS, pois nenhum surto passa de 5
+ciclos. Nos outros cenários isso acontece com o quantum 64, já que o maior surto é de 60 ciclos.</p>
+<p>O SRTN teve o maior tempo de resposta. Um processo com o primeiro surto longo precisa esperar os processos com
+surtos menores antes de executar pela primeira vez.</p>
+
+<h3>5.3. Tempo de retorno</h3>
+<figure><img src="figuras/retorno.png" alt="Figura 2. Tempo de retorno médio"><figcaption>Figura 2. Tempo de retorno médio</figcaption></figure>
+<p>O SRTN teve o menor tempo de retorno em todos os cenários (Figura 2). Em relação ao FCFS, a redução foi de cerca
+de 21% no CPU-bound, 16% no I/O-bound e 57% no misto. Isso acontece porque ele dá prioridade aos surtos curtos.</p>
+<p>No cenário CPU-bound, o RR com quantum 1, 4 e 16 foi pior que o FCFS. Como os processos são parecidos, eles
+ficam se revezando e todos demoram mais para terminar. Já no cenário misto, o RR com quantum 1 reduziu o tempo de
+retorno em cerca de 38%. A provável explicação é que os processos curtos deixam de esperar os longos.</p>
+<p>Também é preciso considerar que o RR com quantum 1 fez muito mais trocas de contexto. No cenário CPU-bound foram
+em média 11145, contra 280 do FCFS. Em um sistema real essas trocas têm custo, então o resultado do RR com quantum
+pequeno seria pior.</p>
+
+<h2>6. Conclusões</h2>
+<p>Com o simulador foi possível ver que cada algoritmo é melhor em um aspecto. Nos testes, o SRTN foi o melhor em
+tempo de retorno, mas teve o pior tempo de resposta e precisa saber a duração dos surtos, o que normalmente não é
+possível em um sistema real. O RR com quantum pequeno foi o melhor em tempo de resposta, mas fez mais trocas de
+contexto. O FCFS é o mais simples e teve bom tempo de retorno quando os processos eram parecidos, mas foi mal no
+cenário misto. A vazão não serviu para diferenciar os algoritmos nestes testes.</p>
+
+<h2>Referências</h2>
+<div class="referencias">
+  <p>Tanenbaum, A. S. (2010). <i>Sistemas Operacionais Modernos</i>, Pearson Prentice Hall, 3ª edição.</p>
+</div>
+
+</body>
+</html>
