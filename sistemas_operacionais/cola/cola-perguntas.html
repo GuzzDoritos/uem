@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cola SO - por perguntas</title>
+<style>
+  @page { size: A4; margin: 5mm; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { width: 200mm; font: 9.3pt/1.17 Arial, sans-serif; color: #000; }
+  main { column-count: 3; column-gap: 3.5mm; column-rule: .3pt solid #777; }
+  h1 { font-size: 10.8pt; background: #000; color: #fff; padding: .1em .35em; margin: .35em 0 .15em; break-after: avoid; }
+  p { margin: .22em 0; break-inside: avoid; }
+  p > b:first-child { background: #ddd; }
+  .r { border: .8pt solid #000; padding: .15em .35em; margin: .25em 0; break-inside: avoid; }
+  table { table-layout: auto; width: 100%; border-collapse: collapse; margin: .2em 0; break-inside: avoid; }
+  td, th { border: .3pt solid #555; padding: 0 .2em; text-align: left; vertical-align: top; }
+  .c td, .c th { text-align: center; padding: 0; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>PROCESSOS E THREADS (L1)</h1>
+<p><b>O que é processo?</b> Programa em execução: código, dados, pilha, registradores, PC, arquivos abertos. Mesmo programa 2× = 2 processos.</p>
+<p><b>Pseudoparalelismo?</b> 1 CPU alterna rápido entre processos: parece simultâneo, mas só 1 executa por vez.</p>
+<p><b>★ Estados e transições</b></p>
+<table class="c"><tr><th>transição</th><th>por quê</th></tr>
+<tr><td>(1) Execução → Bloqueado</td><td>precisa esperar E/S/evento</td></tr>
+<tr><td>(2) Execução → Pronto</td><td>escalonador tirou</td></tr>
+<tr><td>(3) Pronto → Execução</td><td>escalonador escolheu</td></tr>
+<tr><td>(4) Bloqueado → Pronto</td><td>evento ocorreu</td></tr></table>
+<p><b>Execução</b> = usando CPU; <b>Pronto</b> = só falta CPU; <b>Bloqueado</b> = esperando evento. Não existe Bloq→Exec nem Pronto→Bloq.</p>
+<p><b>3 eventos que criam processo</b> Início do sistema; chamada de sistema de outro processo; pedido do usuário; tarefa em lote.</p>
+<p><b>★ 4 formas de término</b> 1) saída normal (voluntária): terminou. 2) saída por erro (voluntária): ex. compilar arquivo inexistente. 3) erro fatal (involuntária): instrução ilegal, acesso indevido. 4) morto por outro (involuntária): kill.</p>
+<p><b>fork × execv</b> fork cria processo novo, cópia do pai (retorna 0 no filho, PID no pai). execv não cria: troca o programa do processo atual (mesmo PID); só retorna se der erro.</p>
+<p><b>Onde o SO guarda os dados do processo?</b> Tabela de processos (PCB), 1 entrada por processo: registradores, PC, PSW, pilha, estado, prioridade, PID, memória, arquivos.</p>
+<p><b>Quando é atualizada?</b> Nas interrupções (inclui relógio e chamadas de sistema) e mudanças de estado, para retomar de onde parou.</p>
+<p><b>CPU-bound × I/O-bound</b> CPU: surtos longos de CPU, pouca E/S. I/O: surtos <u>curtos</u> de CPU, passa mais tempo bloqueado.</p>
+<p><b>O que são threads?</b> Linhas de execução dentro de um processo. Compartilham memória e arquivos.</p>
+<p><b>Por que usar?</b> Várias atividades ao mesmo tempo; criar/destruir é mais barato que processo; ganho com E/S; usa várias CPUs.</p>
+<p><b>3 dados exclusivos da thread</b> PC (cada uma num ponto do código); registradores (seus valores de trabalho); pilha (suas chamadas e variáveis locais). Também o estado.</p>
+<p><b>★ Threads: usuário × núcleo</b></p>
+<table><tr><th></th><th>Usuário</th><th>Núcleo</th></tr>
+<tr><td>quem gerencia</td><td>biblioteca no processo; SO não sabe</td><td>SO</td></tr>
+<tr><td>+</td><td>criar/trocar barato; escalonador próprio; roda em qualquer SO</td><td>uma bloqueada não para as outras; paralelismo</td></tr>
+<tr><td>−</td><td>1 chamada bloqueante ou page fault para todas; precisa ceder CPU; sem paralelismo</td><td>criar/gerir caro (syscall)</td></tr></table>
+
+<h1>ESCALONAMENTO (L2)</h1>
+<p><b>Objetivos comuns a todos</b> Justiça; aplicar a política; equilíbrio (recursos ocupados).</p>
+<p><b>★ Por ambiente</b> <u>Lote</u>: mais vazão, menor tempo de retorno, CPU ocupada. <u>Interativo</u>: resposta rápida, proporcionalidade (expectativa do usuário). <u>Tempo real</u>: cumprir prazos, previsibilidade.</p>
+<p><b>Preemptivo?</b> Pode tirar o processo da CPU antes de ele terminar ou bloquear (fim do quantum, chegou mais prioritário). Não preemptivo: roda até bloquear/terminar/ceder.</p>
+<p><b>★ Round-robin e quantum</b> Fila circular; cada um roda 1 quantum e vai ao fim. Quantum pequeno: muitas trocas de contexto (desperdício). Grande: resposta lenta (vira FCFS).</p>
+<p><b>Classes de prioridade × filas múltiplas</b> Classes: nível = importância; round-robin dentro; mesmo quantum. Filas múltiplas: nível depende do uso de CPU; quanta 1,2,4,8; gastou tudo, desce.</p>
+<p><b>Outros</b> FCFS: ordem de chegada. SJF: menor primeiro (não preemp.). SRTN: menor tempo restante (preemp.). Garantido: fatia igual. Loteria: sorteia bilhetes. Fração justa: cota por usuário.</p>
+<p><b>Critério de escalonabilidade (tempo real)</b> Σ C/P ≤ 1 (C = tempo de CPU, P = período).</p>
+<div class="r"><b>★ A,B,C,D: P = 50,100,200,250; C = 35,20,10,x</b><br>35/50+20/100+10/200 = 0,70+0,20+0,05 = 0,95.<br>a) x=25: 25/250=0,10; total 1,05 &gt; 1: <b>não</b>.<br>b) x/250 ≤ 0,05 → <b>x ≤ 12,5 ms</b>.</div>
+<p><b>★ RMS × EDF</b> Ambos preemptivos. RMS: prioridade <u>fixa</u>, menor período = maior prioridade. EDF: prioridade <u>dinâmica</u>, prazo mais próximo roda. EDF aguenta casos em que RMS perde prazo.</p>
+<div class="r"><b>Conta de Gantt</b> Retorno = fim − chegada. Espera = retorno − CPU (− E/S). Resposta = 1ª execução − chegada. Média = soma ÷ nº. Em RR, quem chega entra na fila antes do preemptado.</div>
+
+<div class="r"><b>Gantt pronto</b> (chegada, CPU): P1(0,8) P2(1,4) P3(2,2)
+<table><tr><th></th><th>linha do tempo</th><th>ret.</th><th>esp.</th></tr>
+<tr><td>FCFS</td><td>P1 0-8, P2 8-12, P3 12-14</td><td>10,33</td><td>5,67</td></tr>
+<tr><td>SJF</td><td>P1 0-8, P3 8-10, P2 10-14</td><td>9,67</td><td>5</td></tr>
+<tr><td>SRTN</td><td>P1 0-1, P2 1-2, P3 2-4, P2 4-7, P1 7-14</td><td>7,33</td><td>2,67</td></tr>
+<tr><td>RR q=3</td><td>P1 0-3, P2 3-6, P3 6-8, P1 8-11, P2 11-12, P1 12-14</td><td>10,33</td><td>5,67</td></tr></table></div>
+<p><b>Estimativa (aging, a=½)</b> nova = (estimativa + medido)/2. Est. 10, mediu 6 → 8; mediu 4 → 6.</p>
+<h1>MEMÓRIA VIRTUAL (L4, L5)</h1>
+<p><b>O que é?</b> Processo pode ser maior que a RAM: partes ativas na RAM, resto no disco, transparente.</p>
+<p><b>Paginação; página × moldura</b> Memória virtual dividida em <u>páginas</u>; RAM em <u>molduras</u> do mesmo tamanho.</p>
+<p><b>MMU</b> Hardware que traduz endereço virtual → físico: nº da página → (TLB/tabela) → moldura; deslocamento é copiado. Página ausente → page fault.</p>
+<p><b>★ Tabela de páginas</b> 1 por processo, indexada pela página. Entrada: moldura, presente/ausente, proteção, referenciada, modificada, cache desabilitado. Pode ficar em: registradores (rápido, troca de contexto cara); memória + registrador base (troca barata, acesso extra); multinível (só guarda partes usadas); invertida (1 entrada por moldura, usa hash).</p>
+<p><b>★ Por que paginação piora desempenho?</b> Cada acesso exige consultar a tabela (1 nível = 2 acessos; 2 níveis = 3) e page fault vai ao disco. Mitigar: <u>TLB</u> (cache de traduções), bons algoritmos, mais memória, pré-paginação.</p>
+<div class="r"><b>Conta de endereço</b> página = endereço ÷ tamanho (inteiro); desloc. = resto; físico = moldura × tamanho + desloc.<br>Ex.: 8196, pág. 4096: p=2, d=4; moldura 6 → 24580.<br>Bits do desloc. = log₂(tam.): 4 KB = 12. Entradas = 2^(bits end. − bits desloc.). 32 bits, 4 KB: 2²⁰ entradas.</div>
+<div class="r"><b>TLB</b> (mem 100, TLB 20, acerto 90%) Slide: 0,9·20+0,1·100 = <b>28 ns</b>. Acesso completo: 0,9·120+0,1·220 = 130 ns.</div>
+<p><b>Faltas numa instrução com 3 operandos</b> Até <b>4</b>: instrução + 2 leituras + 1 escrita. Se cada um cruzar página: 8.</p>
+<p><b>★ Anomalia de Belady</b> No FIFO, mais molduras pode dar mais faltas. 0 1 2 3 0 1 4 0 1 2 3 4: 3 molduras = 9; 4 = 10. Não ocorre em LRU e ótimo.</p>
+<p><b>Thrashing</b> Sistema só trata page fault, quase não executa. Ocorre quando falta moldura (soma dos conjuntos de trabalho &gt; memória). Solução: tirar processos para o disco.</p>
+<p><b>Alocação local × global</b> Local: vítima do próprio processo; fração fixa. Global: vítima de qualquer um; nº de molduras varia; em geral melhor.</p>
+<p><b>Daemon de paginação</b> Acorda periodicamente; se há poucas molduras livres, escolhe vítimas, grava as modificadas e libera.</p>
+
+<h1>SUBSTITUIÇÃO DE PÁGINAS (L5)</h1>
+<p><b>Bits R e M</b> R = referenciada (leu ou escreveu; zerado periodicamente). M = modificada (escreveu; precisa gravar no disco antes de sair).</p>
+<p><b>Ótimo</b> Sai a que vai demorar mais para ser usada. Impossível (não se sabe o futuro); serve para comparar.</p>
+<p><b>NRU</b> Classes (R,M): 0=(0,0), 1=(0,1), 2=(1,0), 3=(1,1). Sai uma aleatória da menor classe.</p>
+<p><b>★ FIFO, 2ª chance, relógio</b> FIFO: sai a carregada há mais tempo; problema: pode tirar página muito usada. 2ª chance: se a mais antiga tem R=1, zera e vai ao fim; sai a 1ª com R=0. Relógio: igual, em lista circular com ponteiro.</p>
+<p><b>LRU (nas listas: "MRU")</b> Sai a há mais tempo <u>sem uso</u>. Hardware: matriz N×N; usou i → linha i = 1, depois coluna i = 0; sai a linha de menor valor.</p>
+<p><b>Aging</b> A cada tick desloca contador à direita e põe R à esquerda; sai o menor.</p>
+<p><b>Conjunto de trabalho</b> R=0 e idade &gt; τ → sai. <b>WSClock</b> Lista circular: R=1 → zera, avança; R=0 e velha: limpa → substitui; suja → agenda escrita e avança. Deu a volta sem achar: pega página limpa; se não há, grava a atual.</p>
+<div class="r"><b>Como simular</b> Está na memória? nada (LRU: move para o fim). Não está? conta falta; se cheia, tira a da <u>esquerda</u>; põe a nova no fim.</div>
+<div class="r"><b>★ 4 molduras: 0 1 7 2 3 2 7 1 0 3</b>
+<table class="c"><tr><th></th><td>0</td><td>1</td><td>7</td><td>2</td><td>3</td><td>2</td><td>7</td><td>1</td><td>0</td><td>3</td></tr>
+<tr><th>FIFO</th><td>F</td><td>F</td><td>F</td><td>F</td><td>F</td><td></td><td></td><td></td><td>F</td><td></td></tr>
+<tr><th>LRU</th><td>F</td><td>F</td><td>F</td><td>F</td><td>F</td><td></td><td></td><td></td><td>F</td><td>F</td></tr></table>
+<b>FIFO 6, LRU 7.</b> Memória final: FIFO 7230; LRU 7103.</div>
+<div class="r"><b>★ 4 molduras: 0 1 2 3 0 1 2 7 0 1 2 7</b>
+<table class="c"><tr><th></th><td>0</td><td>1</td><td>2</td><td>3</td><td>0</td><td>1</td><td>2</td><td>7</td><td>0</td><td>1</td><td>2</td><td>7</td></tr>
+<tr><th>FIFO</th><td>F</td><td>F</td><td>F</td><td>F</td><td></td><td></td><td></td><td>F</td><td>F</td><td>F</td><td>F</td><td></td></tr>
+<tr><th>LRU</th><td>F</td><td>F</td><td>F</td><td>F</td><td></td><td></td><td></td><td>F</td><td></td><td></td><td></td><td></td></tr></table>
+<b>FIFO 8, LRU 5.</b> No LRU sai a 3.</div>
+<div class="r"><b>★ Qual sai?</b>
+<table class="c"><tr><th>pág</th><th>carga</th><th>últ. ref</th><th>R</th><th>M</th></tr>
+<tr><td>0</td><td>126</td><td>280</td><td>1</td><td>0</td></tr><tr><td>1</td><td>230</td><td>265</td><td>0</td><td>1</td></tr><tr><td>2</td><td>140</td><td>270</td><td>0</td><td>0</td></tr><tr><td>3</td><td>110</td><td>285</td><td>1</td><td>1</td></tr></table>
+NRU: <b>2</b> (classe 0). FIFO: <b>3</b> (menor carga). LRU: <b>1</b> (menor últ. ref). 2ª chance: <b>2</b> (ordem 3,0,2,1; 3 e 0 têm R=1).</div>
+
+<div class="r"><b>Aging pronto</b> (R nos ticks 0→4; tick mais novo à esquerda)<br>
+p0 11110 → 01111000; p1 01101 → 10110000; p2 10001 → 10001000; p3 00100 → <b>00100000 (sai)</b>.</div>
+<h1>SISTEMAS DE ARQUIVOS (L6)</h1>
+<p><b>3 requisitos de longo prazo</b> Grande volume; persistir após o processo; acesso concorrente.</p>
+<p><b>Arquivo</b> Abstração com nome para guardar/recuperar dados, escondendo onde e como.</p>
+<p><b>3 estruturas</b> Sequência de bytes (mais comum; SO não interpreta); registros de tamanho fixo; árvore de registros (com chave).</p>
+<p><b>Tipos</b> Regulares (dados, ASCII ou binário); diretórios; especiais de caractere (impressora) e de bloco (disco).</p>
+<p><b>Diretório</b> Organiza arquivos; mapeia nome → localização dos dados. <b>Hierárquico:</b> árvore a partir da raiz (/ no Unix, C:\ no Windows), diretórios dentro de diretórios.</p>
+<p><b>Caminho absoluto × relativo</b> Absoluto parte da raiz: /home/ana/a.txt. Relativo parte do diretório atual: docs/a.txt. "." atual, ".." pai.</p>
+<p><b>Layout da partição</b> Bloco de boot | superbloco (parâmetros) | espaço livre | i-nodes | raiz | arquivos e diretórios.</p>
+<p><b>★ Alocação</b></p><style>.al{table-layout:fixed;font-size:.88em;overflow-wrap:anywhere}</style>
+<table class="al"><colgroup><col style="width:22%"><col style="width:24%"><col style="width:23%"><col style="width:31%"></colgroup><tr><th></th><th>como</th><th>+</th><th>−</th></tr>
+<tr><td>Contígua</td><td>blocos seguidos</td><td>simples, rápida</td><td>fragm. externa; difícil crescer</td></tr>
+<tr><td>Lista ligada</td><td>bloco aponta o próximo</td><td>sem frag. externa</td><td>acesso aleatório lento; ponteiro ocupa espaço</td></tr>
+<tr><td>Tabela (FAT)</td><td>ponteiros numa tabela na RAM</td><td>bloco todo p/ dados; aleatório rápido</td><td>tabela inteira na RAM</td></tr>
+<tr><td>I-node</td><td>estrutura por arquivo com atributos e blocos</td><td>só na RAM se aberto</td><td>nº limitado de endereços (usa blocos indiretos)</td></tr></table>
+
+<div class="r"><b>Contas de arquivo</b> FAT: início 4, T[4]=7, T[7]=2, T[2]=−1 → blocos 4,7,2. Tamanho da FAT = nº de blocos × entrada: 1 TB / 1 KB = 2³⁰ × 4 B = 4 GB. Ler o 5º bloco: lista = 5 leituras; FAT ou i-node = 1.</div>
+<h1>ENTRADA E SAÍDA (L7)</h1>
+<p><b>Categorias</b> Bloco: blocos fixos endereçáveis (disco). Caractere: fluxo, sem endereço (mouse, impressora, rede).</p>
+<p><b>Fluxo de bits do disco</b> Preâmbulo (cilindro, setor) + dados + ECC (correção de erro).</p>
+<p><b>Registradores do controlador</b> SO escreve comandos/dados e lê o estado.</p>
+<p><b>★ Acesso aos registradores</b> <u>Portas de E/S</u>: espaço separado, IN/OUT. + não gasta endereços, sem problema de cache; − instruções especiais, proteção própria. <u>Mapeada em memória</u>: registradores em endereços de memória. + instruções comuns, proteção da memória; − precisa desligar cache, complica com vários barramentos, gasta endereços.</p>
+<p><b>Interrupção</b> Sinal à CPU (ex.: dispositivo terminou): salva contexto, executa a rotina do vetor de interrupções, retorna.</p>
+<p><b>Problema com pipeline</b> PC não mostra o que terminou, só o que entrou; difícil retomar.</p>
+<p><b>Precisa × imprecisa</b> Precisa: PC salvo em local conhecido, anteriores concluídas, posteriores não executadas, estado da atual conhecido. Imprecisa: não garante; SO precisa interpretar muito estado.</p>
+<p><b>Transferência</b> Síncrona (bloqueia e espera) × assíncrona (por interrupção; CPU faz outra coisa).</p>
+<p><b>★ 3 formas de E/S</b> (ex.: imprimir texto) <u>Programada</u>: CPU espera em laço e manda caractere por caractere; prende a CPU. <u>Interrupção</u>: manda 1, bloqueia o processo; cada interrupção manda o próximo. <u>DMA</u>: controlador DMA transfere tudo; 1 interrupção no fim.</p>
+<p><b>Driver</b> Código que controla um dispositivo (em geral no núcleo): recebe pedido, verifica, escreve nos registradores, espera, trata erros, devolve status; inicializa.</p>
+<p><b>Por que buffer?</b> Diferença de velocidade, destino indisponível, não acordar processo a cada caractere, analisar pacotes, tempo real. Custo: cópias.</p>
+<p><b>★ Buffers</b> a) sem: processo acorda a cada caractere. b) no usuário: página do buffer pode estar no disco; travá-la prejudica o sistema. c) núcleo + usuário: chegam dados com o do núcleo cheio enquanto a página vem do disco. d) 2 no núcleo + usuário: um enche enquanto o outro é copiado.</p>
+
+<h1>DISCO E RELÓGIO (L8)</h1>
+<p><b>HD</b> Pratos → superfícies → trilhas → setores; cilindro = trilhas de mesmo raio.</p>
+<p><b>RAID</b> Vários discos como um: desempenho e confiabilidade. 0: faixas, sem redundância. 1: espelho. 4: paridade num disco (gargalo). 5: paridade distribuída.</p>
+<p><b>Torção cilíndrica</b> Desloca o setor 0 entre trilhas para não perder uma volta ao trocar de trilha.</p>
+<p><b>Tempo de acesso</b> Busca (mais cara) + rotação + transferência. Melhorar: escalonar o braço, cache, blocos próximos.</p>
+<p><b>Braço</b> (em 11; pedidos 1,36,16,34,9,12) FCFS: ordem de chegada = 111 cil. SSF: mais próximo (12,9,16,1,34,36) = 61; pode causar inanição. Elevador: segue num sentido, depois inverte (12,16,34,36,9,1) = 60.</p>
+<p><b>Setor defeituoso</b> Substituir por um reserva, ou deslocar os seguintes até o reserva.</p>
+<p><b>Relógio</b> Cristal + contador + registrador de apoio. Contador decrementa; zero → interrupção. Disparo único ou onda quadrada (ticks).</p>
+
+<h1>PEGADINHAS (V/F)</h1>
+<p>Programa ≠ processo. Pronto ≠ bloqueado. 1 CPU não roda 2 processos ao mesmo tempo. Threads compartilham memória, <u>não</u> a pilha. fork cria, exec substitui. SJF e FCFS não preemptivos; SRTN e RR preemptivos. RMS fixo, EDF dinâmico. TLB miss ≠ page fault. Paginação: fragmentação interna, não externa. FIFO = carregada há mais tempo; LRU = sem uso há mais tempo. M=1 exige gravar. Síncrona = bloqueia.</p>
+</main>
+</body>
+</html>

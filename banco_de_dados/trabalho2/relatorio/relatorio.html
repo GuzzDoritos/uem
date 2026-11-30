@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Sistema de Gestão de Eventos Acadêmicos e Inscrições</title>
+<style>
+  /* medidas do modelo de artigos da SBC */
+  @page { size: A4; margin: 3.5cm 3cm 2.5cm 3cm; }
+  @page :first { margin-top: 2cm; }
+  @page paisagem { size: A4 landscape; margin: 1cm; }
+  body { font: 12pt/1.15 "Times New Roman", Times, serif; margin: 0; color: #000; }
+  .cabecalho { display: grid; grid-template-columns: 3cm 1fr 3cm; align-items: center;
+               text-align: center; font: 10pt/1.25 Arial, Helvetica, sans-serif; margin-bottom: 6pt; }
+  .cabecalho img:first-child { height: 1.8cm; justify-self: start; }
+  .cabecalho img:last-child { height: 1.5cm; justify-self: end; }
+  h1 { font-size: 16pt; text-align: center; margin: 12pt 0 0; }
+  .autores { text-align: center; font-weight: bold; margin-top: 12pt; }
+  .endereco { text-align: center; margin-top: 12pt; }
+  .email { text-align: center; font: 10pt "Courier New", Courier, monospace; margin-top: 6pt; }
+  .resumo { margin: 12pt 0.8cm 0; font-style: italic; text-align: justify; }
+  .resumo b { font-style: normal; }
+  h2 { font-size: 13pt; margin: 12pt 0 0; break-after: avoid; }
+  h3 { font-size: 12pt; margin: 12pt 0 0; break-after: avoid; }
+  p { margin: 6pt 0 0; text-align: justify; text-indent: 1.27cm; hyphens: auto; orphans: 2; widows: 2; }
+  h2 + p, h3 + p { text-indent: 0; }
+  ul, ol { margin: 6pt 0 0; padding-left: 1.27cm; text-align: justify; }
+  code { font: 10pt "Courier New", Courier, monospace; }
+  pre { font: 7.5pt/1.2 "Courier New", Courier, monospace; margin: 8pt 0 0; padding: 4pt 6pt;
+        border-left: 1.5pt solid #999; white-space: pre-wrap; break-inside: avoid; }
+  figure { margin: 10pt 0 0; text-align: center; break-inside: avoid; }
+  figure img { width: 100%; }
+  .paisagem { page: paisagem; break-before: page; break-after: page; margin: 0; }
+  .paisagem img { width: 100%; height: 17.6cm; object-fit: contain; }
+  .paisagem figcaption { margin-top: 2pt; }
+  figcaption, caption { font: bold 10pt/1.2 Arial, Helvetica, sans-serif; margin: 6pt 0.8cm; text-align: center; }
+  table { border-collapse: collapse; margin: 4pt auto 0; font-size: 10pt; break-inside: avoid;
+          border-top: 1pt solid #000; border-bottom: 1pt solid #000; }
+  th, td { padding: 1pt 8pt; text-align: right; vertical-align: top; }
+  th:first-child, td:first-child, th.esq, td.esq { text-align: left; }
+  thead th { border-bottom: 0.6pt solid #000; }
+  table.texto th, table.texto td { text-align: left; }
+  .consulta { break-inside: avoid; }
+  .consulta.longa { break-inside: auto; }
+  .consulta.longa pre { break-after: avoid; }
+  .consulta.longa table { break-inside: auto; }
+  .consulta.longa tr { break-inside: avoid; }
+  table.resultado { font-size: 9pt; }
+  table.resultado th, table.resultado td { text-align: left; padding: 1pt 5pt; }
+  .referencias p { text-indent: -0.5cm; padding-left: 0.5cm; }
+  .preencher { background: #fff2a8; }
+</style>
+</head>
+<body>
+
+<div class="cabecalho">
+  <img src="figuras/logo_uem.png" alt="Logotipo da UEM">
+  <div>Universidade Estadual de Maringá<br>Centro de Tecnologia<br>Departamento de Informática<br>
+       Disciplina: Banco de Dados I<br>Prof. Carlos Danilo Luz</div>
+  <img src="figuras/logo_din.png" alt="Logotipo do DIN">
+</div>
+
+<h1>Sistema de Gestão de Eventos Acadêmicos e Inscrições</h1>
+<div class="autores">Gustavo Bragada Cavalcanti (RA 145116), Isabella Barela Venancio (RA 144023)</div>
+<div class="endereco">Departamento de Informática – Universidade Estadual de Maringá (UEM)<br>Maringá – PR – Brasil</div>
+<div class="email">ra145116@uem.br, ra144023@uem.br</div>
+
+<div class="resumo"><b>Resumo.</b> Este trabalho apresenta o projeto de um banco de dados relacional para
+controlar eventos acadêmicos de uma instituição de ensino superior: edições, atividades, inscrições,
+presença, pagamentos, certificados e submissão de trabalhos. O projeto passa pelos modelos conceitual, lógico
+e físico, e foi implementado em MySQL com 24 tabelas. São mostrados os comandos de criação, alteração e
+remoção de tabelas, a carga de dados e as consultas usadas para gerar listas e relatórios.</div>
+
+<h2>1. Introdução</h2>
+<p>A instituição do contexto escolhido (Contexto 6) realiza semanas de curso, congressos, palestras,
+minicursos, oficinas e apresentações de trabalhos. Hoje esse controle é feito com formulários separados,
+listas de presença em papel e planilhas de certificados, o que causa erros, informações duplicadas e
+dificulta saber quem participou de quê.</p>
+<p>O objetivo deste trabalho é projetar um banco de dados que reúna essas informações, desde o cadastro do
+evento até a emissão do certificado, e mostrar a sua implementação com comandos SQL.</p>
+
+<h2>2. Regras de negócio</h2>
+<p>A partir do enunciado, foram definidas as seguintes regras:</p>
+<ul>
+  <li>um evento (por exemplo, a SECOMP) tem várias edições, e cada edição tem período, local, tema,
+      público-alvo e prazos de inscrição e de submissão;</li>
+  <li>cada edição tem várias atividades, de tipos diferentes, com carga horária, vagas (opcional), valor
+      para participante interno e externo e frequência mínima;</li>
+  <li>uma atividade pode acontecer em uma ou mais sessões, e a presença é registrada em cada sessão;</li>
+  <li>uma atividade pode exigir outras atividades como pré-requisito;</li>
+  <li>o participante se inscreve em atividades; cada inscrição pode ter no máximo um pagamento e no máximo
+      um cancelamento;</li>
+  <li>uma mesma pessoa pode ter papéis diferentes (organizador, avaliador, monitor etc.) em edições
+      diferentes, e pode atuar nas atividades como palestrante, instrutor, mediador ou monitor;</li>
+  <li>participantes internos têm matrícula, vínculo e curso; externos têm a instituição de origem;</li>
+  <li>o certificado é emitido por atividade (participação, palestra, monitoria) ou pela edição inteira
+      (organização, avaliação), nunca pelos dois ao mesmo tempo;</li>
+  <li>um trabalho acadêmico pertence a uma edição e a uma área temática, tem um orientador, um ou mais
+      autores, palavras-chave e pode receber parecer de vários avaliadores.</li>
+</ul>
+
+<h2>3. Modelo conceitual</h2>
+<p>O modelo conceitual foi feito no brModelo e está na Figura 1. As cardinalidades seguem a notação de
+Heuser (2009).</p>
+<p>A principal decisão foi usar uma única entidade <b>Pessoa</b> para todos os envolvidos. Como o enunciado
+diz que uma pessoa pode assumir papéis diferentes em eventos diferentes, criar entidades separadas para
+palestrante, avaliador e participante repetiria os mesmos dados. Os papéis ficam no relacionamento ternário
+<b>Atua</b> (pessoa, edição e papel), e a função dentro de uma atividade fica no relacionamento entre
+Pessoa e Atividade, com o atributo <code>funcao</code>.</p>
+<p>A diferença entre participante interno e externo foi representada por um atributo de tipo, e não por
+especialização, porque são poucos atributos e ambos se inscrevem do mesmo jeito. A entidade
+<b>SessaoAtividade</b> foi incluída para controlar a presença quando uma atividade ocorre em mais de um
+dia. <b>Pagamento</b> e <b>Cancelamento</b> foram separados da inscrição porque nem toda inscrição tem
+esses dados (cardinalidade 0,1). As palavras-chave do trabalho são um atributo multivalorado.</p>
+
+<h2>4. Modelo lógico</h2>
+<p>O modelo lógico (Figura 2) foi obtido aplicando as regras usuais de mapeamento (Elmasri e Navathe,
+2011): cada entidade virou uma tabela; nos relacionamentos 1:N a chave estrangeira fica no lado N; os
+relacionamentos N:N, o ternário e o autorrelacionamento de pré-requisito viraram tabelas próprias; e o
+atributo multivalorado virou a tabela <code>trabalho_palavra_chave</code>. O resultado tem 24 tabelas,
+resumidas na Tabela 1.</p>
+
+<table class="texto">
+  <caption>Tabela 1. Tabelas do modelo lógico</caption>
+  <thead><tr><th>Grupo</th><th>Tabelas</th></tr></thead>
+  <tbody>
+    <tr><td>Cadastros</td><td><code>curso</code>, <code>tipo_evento</code>, <code>local_evento</code>,
+        <code>papel</code>, <code>tipo_atividade</code>,<br><code>forma_pagamento</code>, <code>area_tematica</code></td></tr>
+    <tr><td>Pessoas e eventos</td><td><code>pessoa</code>, <code>evento</code>, <code>edicao_evento</code>,
+        <code>pessoa_papel_edicao</code></td></tr>
+    <tr><td>Atividades</td><td><code>atividade</code>, <code>sessao_atividade</code>,
+        <code>atividade_pre_requisito</code>, <code>atividade_responsavel</code></td></tr>
+    <tr><td>Inscrições</td><td><code>inscricao</code>, <code>presenca</code>, <code>pagamento</code>,
+        <code>cancelamento</code>, <code>certificado</code></td></tr>
+    <tr><td>Trabalhos</td><td><code>trabalho_academico</code>, <code>trabalho_autor</code>,
+        <code>trabalho_palavra_chave</code>, <code>avaliacao_trabalho</code></td></tr>
+  </tbody>
+</table>
+
+<p>As tabelas de cadastro (tipos, papéis, formas de pagamento, áreas) evitam repetir textos e permitem
+incluir novos valores sem alterar a estrutura. As tabelas associativas receberam uma chave primária
+própria (<code>id_...</code>), e a unicidade do par de chaves estrangeiras é garantida por restrições
+<code>UNIQUE</code> no modelo físico.</p>
+
+<figure class="paisagem">
+  <img src="figuras/modelo_conceitual.png" alt="Modelo conceitual">
+  <figcaption>Figura 1. Modelo conceitual</figcaption>
+</figure>
+
+<figure class="paisagem">
+  <img src="figuras/modelo_logico.png" alt="Modelo lógico">
+  <figcaption>Figura 2. Modelo lógico</figcaption>
+</figure>
+
+<h2>5. Modelo físico</h2>
+<p>O modelo físico foi implementado em MySQL 8.4. O script cria o schema <code>eventos_academicos</code>
+do zero (<code>DROP SCHEMA IF EXISTS</code> no início), então pode ser executado várias vezes. Foi executado
+sem erros e os comandos inválidos de teste foram rejeitados pelas restrições.</p>
+
+<h3>5.1. Tipos de dados</h3>
+<p>Valores em dinheiro, carga horária e notas usam <code>DECIMAL</code>, para não ter erro de arredondamento.
+Datas usam <code>DATE</code>, e momentos com hora (inscrição, pagamento, sessão) usam
+<code>DATETIME</code>. As situações (da edição, atividade, inscrição, pagamento e avaliação) usam
+<code>ENUM</code>, porque têm poucos valores fixos. Textos longos, como resumo e parecer, usam
+<code>TEXT</code>. CPF, e-mail, matrícula e código de validação do certificado são <code>UNIQUE</code>.</p>
+
+<h3>5.2. Restrições</h3>
+<p>As chaves estrangeiras (35 no total) são criadas depois das tabelas, com
+<code>ALTER TABLE ... ADD CONSTRAINT</code>. Para resolver o problema de duplicidade citado no enunciado,
+foram criadas as restrições <code>UNIQUE</code> compostas da Tabela 2.</p>
+
+<table class="texto">
+  <caption>Tabela 2. Restrições de unicidade composta</caption>
+  <thead><tr><th>Tabela (colunas)</th><th>O que impede</th></tr></thead>
+  <tbody>
+    <tr><td><code>edicao_evento (id_evento, numero_edicao)</code></td><td>número de edição repetido</td></tr>
+    <tr><td><code>pessoa_papel_edicao (id_pessoa, id_edicao, id_papel)</code></td><td>mesmo papel duas vezes na edição</td></tr>
+    <tr><td><code>atividade_pre_requisito (id_atividade, id_atividade_requisito)</code></td><td>pré-requisito repetido</td></tr>
+    <tr><td><code>inscricao (id_pessoa, id_atividade)</code></td><td>duas inscrições na mesma atividade</td></tr>
+    <tr><td><code>presenca (id_inscricao, id_sessao)</code></td><td>presença lançada duas vezes</td></tr>
+    <tr><td><code>trabalho_palavra_chave (id_trabalho, palavra_chave)</code></td><td>palavra-chave repetida</td></tr>
+    <tr><td><code>trabalho_autor (id_trabalho, id_pessoa)</code></td><td>autor repetido no trabalho</td></tr>
+    <tr><td><code>avaliacao_trabalho (id_trabalho, id_avaliador)</code></td><td>dois pareceres do mesmo avaliador</td></tr>
+  </tbody>
+</table>
+
+<p>As regras de negócio que podem ser verificadas em uma única linha foram implementadas com
+<code>CHECK</code>, que o MySQL aplica a partir da versão 8.0.16 (Tabela 3).</p>
+
+<table class="texto">
+  <caption>Tabela 3. Restrições CHECK</caption>
+  <thead><tr><th>Tabela</th><th>Regra</th></tr></thead>
+  <tbody>
+    <tr><td><code>pessoa</code></td><td>interno tem matrícula e vínculo; externo tem instituição de origem</td></tr>
+    <tr><td><code>edicao_evento</code></td><td>fim não é antes do início (evento e período de inscrições)</td></tr>
+    <tr><td><code>atividade</code></td><td>vagas nulas (sem limite) ou positivas; carga horária positiva</td></tr>
+    <tr><td><code>sessao_atividade</code></td><td>horário de fim depois do início</td></tr>
+    <tr><td><code>atividade_pre_requisito</code></td><td>atividade não é pré-requisito dela mesma</td></tr>
+    <tr><td><code>certificado</code></td><td>exatamente um entre atividade e edição; carga horária positiva</td></tr>
+    <tr><td><code>avaliacao_trabalho</code></td><td>nota nula (não avaliado) ou entre 0 e 10</td></tr>
+  </tbody>
+</table>
+
+<p>Algumas regras dependem de outras linhas, como não ultrapassar o número de vagas ou só emitir
+certificado para quem atingiu a frequência mínima. Elas não foram colocadas no banco, porque exigiriam
+<i>triggers</i>, e ficam a cargo da aplicação.</p>
+
+<h3>5.3. Índices</h3>
+<p>O MySQL já cria índices para as chaves primárias, estrangeiras e <code>UNIQUE</code>. Foram criados mais
+seis índices para os filtros e ordenações usados nas consultas e relatórios (Tabela 4).</p>
+
+<table class="texto">
+  <caption>Tabela 4. Índices criados</caption>
+  <thead><tr><th>Índice (colunas)</th><th>Uso</th></tr></thead>
+  <tbody>
+    <tr><td><code>pessoa (nome)</code></td><td>busca por nome e listas em ordem alfabética</td></tr>
+    <tr><td><code>atividade (id_edicao, status_atividade)</code></td><td>atividades ativas de uma edição</td></tr>
+    <tr><td><code>inscricao (status_inscricao)</code></td><td>relatórios por situação da inscrição</td></tr>
+    <tr><td><code>pagamento (status_pagamento, data_vencimento)</code></td><td>pagamentos pendentes por vencimento</td></tr>
+    <tr><td><code>sessao_atividade (data_hora_inicio)</code></td><td>programação e listas de presença do dia</td></tr>
+    <tr><td><code>trabalho_academico (status_avaliacao)</code></td><td>acompanhamento das submissões</td></tr>
+  </tbody>
+</table>
+
+<h2>6. Comandos SQL</h2>
+<p>O script completo está no arquivo <code>Trabalho_Eventos.sql</code>, entregue junto com este relatório.
+Esta seção mostra as partes pedidas no enunciado.</p>
+
+<h3>6.1. Criação das tabelas</h3>
+<p>As 24 tabelas são criadas com <code>CREATE TABLE</code>. Como exemplo, a tabela de inscrições:</p>
+<pre>CREATE TABLE inscricao(
+    id_inscricao INT PRIMARY KEY NOT NULL AUTO_INCREMENT,
+    id_pessoa INT NOT NULL,
+    id_atividade INT NOT NULL,
+    data_inscricao DATETIME NOT NULL,
+    status_inscricao ENUM('Pendente', 'Confirmada', 'Lista de espera', 'Cancelada') DEFAULT 'Pendente'
+);
+
+ALTER TABLE inscricao ADD CONSTRAINT inscricaoPessoaFK FOREIGN KEY (id_pessoa) REFERENCES pessoa (id_pessoa);
+ALTER TABLE inscricao ADD CONSTRAINT inscricaoAtividadeFK FOREIGN KEY (id_atividade) REFERENCES atividade (id_atividade);
+ALTER TABLE inscricao ADD CONSTRAINT uq_inscricao_pessoa_atividade UNIQUE (id_pessoa, id_atividade);</pre>
+
+<h3>6.2. Alteração de tabelas</h3>
+<p>Foram feitas duas alterações depois da criação:</p>
+<pre>ALTER TABLE pessoa ADD COLUMN data_nascimento DATE NULL AFTER email;
+ALTER TABLE cancelamento MODIFY motivo VARCHAR(300) NOT NULL;</pre>
+<p>A primeira inclui a data de nascimento, porque a coordenação pediu estatísticas de participação por faixa
+etária. A coluna aceita nulo para não invalidar cadastros antigos. A segunda aumenta o campo de motivo do
+cancelamento de 200 para 300 caracteres, porque alguns motivos estavam sendo cortados.</p>
+
+<h3>6.3. Remoção de tabela</h3>
+<p>Uma tabela foi criada apenas para testar uma importação e removida em seguida:</p>
+<pre>CREATE TABLE teste_importacao(
+    id_teste INT PRIMARY KEY NOT NULL AUTO_INCREMENT,
+    nome VARCHAR(120) NOT NULL
+);
+DROP TABLE teste_importacao;</pre>
+
+<h3>6.4. Inserção de dados</h3>
+<p>Os dados representam duas edições da SECOMP e outros eventos da instituição, com pessoas internas e
+externas, atividades pagas e gratuitas, inscrições em todas as situações e trabalhos em todas as etapas da
+avaliação. A Tabela 5 mostra a quantidade de registros de cada tabela depois das alterações e exclusões:
+todas ficaram com pelo menos 15.</p>
+<table><caption>Tabela 5. Registros em cada tabela ao final do script</caption><thead><tr><th>Tabela</th><th>Registros</th><th class="esq">Tabela</th><th>Registros</th></tr></thead><tbody><tr><td><code>area_tematica</code></td><td>15</td><td class="esq"><code>local_evento</code></td><td>15</td></tr><tr><td><code>atividade</code></td><td>15</td><td class="esq"><code>pagamento</code></td><td>19</td></tr><tr><td><code>atividade_pre_requisito</code></td><td>15</td><td class="esq"><code>papel</code></td><td>15</td></tr><tr><td><code>atividade_responsavel</code></td><td>15</td><td class="esq"><code>pessoa</code></td><td>15</td></tr><tr><td><code>avaliacao_trabalho</code></td><td>15</td><td class="esq"><code>pessoa_papel_edicao</code></td><td>15</td></tr><tr><td><code>cancelamento</code></td><td>15</td><td class="esq"><code>presenca</code></td><td>18</td></tr><tr><td><code>certificado</code></td><td>15</td><td class="esq"><code>sessao_atividade</code></td><td>15</td></tr><tr><td><code>curso</code></td><td>15</td><td class="esq"><code>tipo_atividade</code></td><td>15</td></tr><tr><td><code>edicao_evento</code></td><td>15</td><td class="esq"><code>tipo_evento</code></td><td>15</td></tr><tr><td><code>evento</code></td><td>15</td><td class="esq"><code>trabalho_academico</code></td><td>15</td></tr><tr><td><code>forma_pagamento</code></td><td>15</td><td class="esq"><code>trabalho_autor</code></td><td>16</td></tr><tr><td><code>inscricao</code></td><td>60</td><td class="esq"><code>trabalho_palavra_chave</code></td><td>15</td></tr></tbody></table>
+
+<h3>6.5. Alteração e exclusão de registros</h3>
+<p>Os quatro <code>UPDATE</code> simulam situações do dia a dia do sistema:</p>
+<pre>-- 1) Bruno pagou a inscrição do minicurso "Introdução ao Machine Learning".
+UPDATE pagamento SET status_pagamento = 'Pago', data_pagamento = '2026-11-25 10:32:00',
+       codigo_transacao = 'TX202600099'
+WHERE id_pagamento = 13;
+
+-- 2) Com o pagamento feito, a inscrição dele é confirmada.
+UPDATE inscricao SET status_inscricao = 'Confirmada' WHERE id_inscricao = 18;
+
+-- 3) A oficina "Banco de Dados com MySQL" lotou e ganhou mais 1 vaga.
+UPDATE atividade SET vagas = 4 WHERE id_atividade = 6;
+
+-- 4) Beatriz sai da lista de espera e fica aguardando o pagamento.
+UPDATE inscricao SET status_inscricao = 'Pendente' WHERE id_inscricao = 26;</pre>
+<p>Os cinco <code>DELETE</code> removem registros específicos pela chave primária. No caso da inscrição
+feita por engano, o pagamento precisa ser apagado primeiro, porque ele referencia a inscrição pela chave
+estrangeira:</p>
+<pre>-- 1) e 2) Inscrição feita por engano por Diego na oficina de MySQL.
+DELETE FROM pagamento WHERE id_pagamento = 19;
+DELETE FROM inscricao WHERE id_inscricao = 25;
+
+-- 3) Presença lançada por engano (inscrição 5 não compareceu).
+DELETE FROM presenca WHERE id_presenca = 19;
+
+-- 4) Palavra-chave redundante no trabalho 1.
+DELETE FROM trabalho_palavra_chave WHERE id_palavra_chave = 16;
+
+-- 5) Monitor que desistiu do minicurso "Introdução ao Machine Learning".
+DELETE FROM atividade_responsavel WHERE id_responsavel = 5;</pre>
+
+<h3>6.6. Consultas simples</h3>
+<p>As três consultas a seguir usam <code>SELECT</code>, <code>WHERE</code> e <code>ORDER BY</code> em uma
+única tabela. Os resultados mostrados foram obtidos depois das alterações e exclusões da seção anterior.</p>
+<p>A primeira lista a programação ativa da SECOMP 2026, que pode ser publicada na página do evento:</p>
+<div class="consulta"><pre>SELECT titulo, carga_horaria, vagas, valor_interno, valor_externo
+FROM atividade
+WHERE id_edicao = 2 AND status_atividade = &#x27;Ativa&#x27;
+ORDER BY titulo ASC;</pre><table class="resultado"><caption>Tabela 6. Atividades ativas da SECOMP 2026, em ordem alfabética (5 linhas)</caption><thead><tr><th>titulo</th><th>carga_horaria</th><th>vagas</th><th>valor_interno</th><th>valor_externo</th></tr></thead><tbody><tr><td>Banco de Dados com MySQL</td><td>4</td><td>4</td><td>10,00</td><td>20,00</td></tr><tr><td>Deep Learning com PyTorch</td><td>4</td><td>25</td><td>0,00</td><td>0,00</td></tr><tr><td>Hackathon IA para o Bem</td><td>12</td><td>40</td><td>0,00</td><td>0,00</td></tr><tr><td>Introdução ao Machine Learning</td><td>4</td><td>30</td><td>30,00</td><td>60,00</td></tr><tr><td>SQL Avançado</td><td>4</td><td>25</td><td>0,00</td><td>0,00</td></tr></tbody></table></div>
+<p>A segunda mostra os participantes externos, agrupados pela instituição de origem:</p>
+<div class="consulta"><pre>SELECT nome, instituicao_origem, email
+FROM pessoa
+WHERE tipo_participante = &#x27;Externo&#x27;
+ORDER BY instituicao_origem ASC, nome ASC;</pre><table class="resultado"><caption>Tabela 7. Participantes externos, por instituição e nome (3 linhas)</caption><thead><tr><th>nome</th><th>instituicao_origem</th><th>email</th></tr></thead><tbody><tr><td>Beatriz Fontana Klein</td><td>UFPR</td><td>beatriz.klein@gmail.com</td></tr><tr><td>Amanda Coutinho Reis</td><td>USP</td><td>amanda.reis@gmail.com</td></tr><tr><td>Rodrigo Tavares Lemos</td><td>UTFPR</td><td>rodrigo.lemos@gmail.com</td></tr></tbody></table></div>
+<p>A terceira lista os pagamentos pendentes, do vencimento mais próximo ao mais distante, para cobrança:</p>
+<div class="consulta"><pre>SELECT id_pagamento, id_inscricao, valor, data_vencimento
+FROM pagamento
+WHERE status_pagamento = &#x27;Pendente&#x27;
+ORDER BY data_vencimento ASC;</pre><table class="resultado"><caption>Tabela 8. Pagamentos pendentes, pelo vencimento (1 linha)</caption><thead><tr><th>id_pagamento</th><th>id_inscricao</th><th>valor</th><th>data_vencimento</th></tr></thead><tbody><tr><td>14</td><td>19</td><td>60,00</td><td>2026-11-14</td></tr></tbody></table></div>
+
+<h3>6.7. Consultas com JOIN</h3>
+<p>As três consultas a seguir usam <code>LEFT JOIN</code> para juntar duas ou mais tabelas. A primeira é a
+lista de inscritos de uma atividade, que serve de base para a lista de presença:</p>
+<div class="consulta"><pre>SELECT a.titulo AS atividade, p.nome AS participante, i.status_inscricao
+FROM inscricao i
+LEFT JOIN pessoa p ON p.id_pessoa = i.id_pessoa
+LEFT JOIN atividade a ON a.id_atividade = i.id_atividade
+WHERE i.id_atividade = 1
+ORDER BY p.nome ASC;</pre><table class="resultado"><caption>Tabela 9. Lista de inscritos do minicurso Python Básico (7 linhas)</caption><thead><tr><th>atividade</th><th>participante</th><th>status_inscricao</th></tr></thead><tbody><tr><td>Python Básico</td><td>Ana Beatriz Oliveira</td><td>Confirmada</td></tr><tr><td>Python Básico</td><td>Bruno Henrique Silva</td><td>Confirmada</td></tr><tr><td>Python Básico</td><td>Camila Rodrigues Alves</td><td>Confirmada</td></tr><tr><td>Python Básico</td><td>Diego Fernandes Costa</td><td>Confirmada</td></tr><tr><td>Python Básico</td><td>Eduarda Martins Souza</td><td>Cancelada</td></tr><tr><td>Python Básico</td><td>Felipe Augusto Ramos</td><td>Cancelada</td></tr><tr><td>Python Básico</td><td>Rodrigo Tavares Lemos</td><td>Confirmada</td></tr></tbody></table></div>
+<p>A segunda mostra os certificados emitidos. Como o certificado é de uma atividade ou de uma edição, o
+<code>LEFT JOIN</code> com as duas tabelas mantém todas as linhas, e uma das colunas fica vazia:</p>
+<div class="consulta longa"><pre>SELECT p.nome, c.tipo_certificado, a.titulo AS atividade, e.tema AS edicao, c.carga_horaria
+FROM certificado c
+LEFT JOIN pessoa p ON p.id_pessoa = c.id_pessoa
+LEFT JOIN atividade a ON a.id_atividade = c.id_atividade
+LEFT JOIN edicao_evento e ON e.id_edicao = c.id_edicao
+ORDER BY p.nome ASC;</pre><table class="resultado"><caption>Tabela 10. Certificados emitidos (15 linhas)</caption><thead><tr><th>nome</th><th>tipo_certificado</th><th>atividade</th><th>edicao</th><th>carga_horaria</th></tr></thead><tbody><tr><td>Ana Beatriz Oliveira</td><td>Participação</td><td>Python Básico</td><td>–</td><td>4</td></tr><tr><td>Ana Beatriz Oliveira</td><td>Participação</td><td>Git e GitHub na Prática</td><td>–</td><td>4</td></tr><tr><td>Ana Beatriz Oliveira</td><td>Apresentação</td><td>Apresentações Orais - CIC 2025</td><td>–</td><td>1</td></tr><tr><td>Bruno Henrique Silva</td><td>Participação</td><td>Python Básico</td><td>–</td><td>4</td></tr><tr><td>Bruno Henrique Silva</td><td>Participação</td><td>Git e GitHub na Prática</td><td>–</td><td>4</td></tr><tr><td>Camila Rodrigues Alves</td><td>Participação</td><td>Python Básico</td><td>–</td><td>4</td></tr><tr><td>Camila Rodrigues Alves</td><td>Participação</td><td>Git e GitHub na Prática</td><td>–</td><td>4</td></tr><tr><td>Carlos Eduardo Lima</td><td>Organização</td><td>–</td><td>Computação e Sociedade</td><td>20</td></tr><tr><td>Diego Fernandes Costa</td><td>Participação</td><td>Python Básico</td><td>–</td><td>4</td></tr><tr><td>Diego Fernandes Costa</td><td>Participação</td><td>Git e GitHub na Prática</td><td>–</td><td>4</td></tr><tr><td>Eduarda Martins Souza</td><td>Participação</td><td>Metodologia de Pesquisa</td><td>–</td><td>4</td></tr><tr><td>Felipe Augusto Ramos</td><td>Participação</td><td>Metodologia de Pesquisa</td><td>–</td><td>4</td></tr><tr><td>Fernanda Souza Martins</td><td>Palestrante</td><td>Python Básico</td><td>–</td><td>4</td></tr><tr><td>Ricardo Alves Pereira</td><td>Avaliação</td><td>–</td><td>Ciência para Todos</td><td>10</td></tr><tr><td>Rodrigo Tavares Lemos</td><td>Palestrante</td><td>Git e GitHub na Prática</td><td>–</td><td>4</td></tr></tbody></table></div>
+<p>A terceira mostra os trabalhos submetidos com área temática, orientador e situação da avaliação:</p>
+<div class="consulta longa"><pre>SELECT t.titulo, ar.nome_area, o.nome AS orientador, t.status_avaliacao
+FROM trabalho_academico t
+LEFT JOIN area_tematica ar ON ar.id_area = t.id_area
+LEFT JOIN pessoa o ON o.id_pessoa = t.id_orientador
+ORDER BY t.titulo ASC;</pre><table class="resultado"><caption>Tabela 11. Trabalhos com área temática, orientador e situação (15 linhas)</caption><thead><tr><th>titulo</th><th>nome_area</th><th>orientador</th><th>status_avaliacao</th></tr></thead><tbody><tr><td>Acessibilidade em Sistemas Web</td><td>Interação Humano-Computador</td><td>Ricardo Alves Pereira</td><td>Aprovado</td></tr><tr><td>Análise da Evasão em Cursos de Computação</td><td>Ciência de Dados</td><td>Ricardo Alves Pereira</td><td>Aprovado</td></tr><tr><td>Chatbot para Atendimento Acadêmico</td><td>Inteligência Artificial</td><td>Ricardo Alves Pereira</td><td>Aprovado</td></tr><tr><td>Classificação de Imagens de Folhas com Redes Neurais</td><td>Inteligência Artificial</td><td>Carlos Eduardo Lima</td><td>Aprovado</td></tr><tr><td>Desempenho de Redes Wi-Fi no Campus</td><td>Redes de Computadores</td><td>Fernanda Souza Martins</td><td>Reprovado</td></tr><tr><td>Detecção de Phishing com Aprendizado de Máquina</td><td>Segurança da Informação</td><td>Carlos Eduardo Lima</td><td>Aprovado</td></tr><tr><td>Gamificação no Ensino de Matemática</td><td>Educação</td><td>Fernanda Souza Martins</td><td>Aprovado</td></tr><tr><td>Gestão de Projetos com Métodos Ágeis</td><td>Gestão e Negócios</td><td>Carlos Eduardo Lima</td><td>Submetido</td></tr><tr><td>LGPD e o Tratamento de Dados em Instituições de Ensino</td><td>Direito Digital</td><td>Fernanda Souza Martins</td><td>Aprovado</td></tr><tr><td>Monitoramento de Hortas com Sensores IoT</td><td>Internet das Coisas</td><td>Fernanda Souza Martins</td><td>Aprovado com ressalvas</td></tr><tr><td>Otimização de Consultas em Bancos de Dados</td><td>Banco de Dados</td><td>Fernanda Souza Martins</td><td>Aprovado com ressalvas</td></tr><tr><td>Reaproveitamento de Água da Chuva no Campus</td><td>Meio Ambiente</td><td>Juliana Costa Ribeiro</td><td>Em avaliação</td></tr><tr><td>Robótica Educacional no Ensino Fundamental</td><td>Educação</td><td>Juliana Costa Ribeiro</td><td>Em avaliação</td></tr><tr><td>Testes Automatizados em Projetos Acadêmicos</td><td>Engenharia de Software</td><td>Ricardo Alves Pereira</td><td>Aprovado</td></tr><tr><td>Uso de Aplicativos para Controle de Vacinação</td><td>Saúde Pública</td><td>Fernanda Souza Martins</td><td>Reprovado</td></tr></tbody></table></div>
+
+<h3>6.8. Relatórios</h3>
+<p>Além do pedido no enunciado, foram feitas quatro consultas com <code>INNER JOIN</code> e
+<code>GROUP BY</code> para os relatórios que a coordenação deseja. A primeira conta os inscritos de cada
+atividade da SECOMP 2026 por situação, sem contar os cancelados:</p>
+<div class="consulta"><pre>SELECT a.titulo AS atividade, a.vagas,
+       COUNT(*) AS inscritos,
+       SUM(CASE WHEN i.status_inscricao = &#x27;Confirmada&#x27; THEN 1 ELSE 0 END) AS confirmados,
+       SUM(CASE WHEN i.status_inscricao = &#x27;Pendente&#x27; THEN 1 ELSE 0 END) AS pendentes,
+       SUM(CASE WHEN i.status_inscricao = &#x27;Lista de espera&#x27; THEN 1 ELSE 0 END) AS lista_espera
+FROM atividade a
+INNER JOIN inscricao i ON i.id_atividade = a.id_atividade
+WHERE a.id_edicao = 2 AND i.status_inscricao &lt;&gt; &#x27;Cancelada&#x27;
+GROUP BY a.id_atividade, a.titulo, a.vagas
+ORDER BY inscritos DESC, a.titulo ASC;</pre><table class="resultado"><caption>Tabela 12. Inscritos por atividade na SECOMP 2026 (5 linhas)</caption><thead><tr><th>atividade</th><th>vagas</th><th>inscritos</th><th>confirmados</th><th>pendentes</th><th>lista_espera</th></tr></thead><tbody><tr><td>Banco de Dados com MySQL</td><td>4</td><td>3</td><td>2</td><td>1</td><td>0</td></tr><tr><td>Introdução ao Machine Learning</td><td>30</td><td>3</td><td>2</td><td>1</td><td>0</td></tr><tr><td>Hackathon IA para o Bem</td><td>40</td><td>2</td><td>2</td><td>0</td><td>0</td></tr><tr><td>Deep Learning com PyTorch</td><td>25</td><td>1</td><td>1</td><td>0</td><td>0</td></tr><tr><td>SQL Avançado</td><td>25</td><td>1</td><td>1</td><td>0</td><td>0</td></tr></tbody></table></div>
+<p>A segunda mostra a participação por curso, contando os participantes distintos e as inscrições
+confirmadas:</p>
+<div class="consulta"><pre>SELECT c.nome_curso,
+       COUNT(DISTINCT p.id_pessoa) AS participantes,
+       COUNT(*) AS inscricoes_confirmadas
+FROM curso c
+INNER JOIN pessoa p ON p.id_curso = c.id_curso
+INNER JOIN inscricao i ON i.id_pessoa = p.id_pessoa
+WHERE i.status_inscricao = &#x27;Confirmada&#x27;
+GROUP BY c.id_curso, c.nome_curso
+ORDER BY inscricoes_confirmadas DESC, c.nome_curso ASC;</pre><table class="resultado"><caption>Tabela 13. Participação por curso (6 linhas)</caption><thead><tr><th>nome_curso</th><th>participantes</th><th>inscricoes_confirmadas</th></tr></thead><tbody><tr><td>Ciência da Computação</td><td>2</td><td>21</td></tr><tr><td>Engenharia de Software</td><td>1</td><td>5</td></tr><tr><td>Sistemas de Informação</td><td>1</td><td>4</td></tr><tr><td>Direito</td><td>1</td><td>3</td></tr><tr><td>Enfermagem</td><td>1</td><td>3</td></tr><tr><td>Pedagogia</td><td>1</td><td>2</td></tr></tbody></table></div>
+<p>A terceira soma os valores pagos e pendentes de cada edição:</p>
+<div class="consulta"><pre>SELECT ev.sigla, e.numero_edicao, e.tema,
+       SUM(CASE WHEN pg.status_pagamento = &#x27;Pago&#x27; THEN pg.valor ELSE 0 END) AS total_pago,
+       SUM(CASE WHEN pg.status_pagamento = &#x27;Pendente&#x27; THEN pg.valor ELSE 0 END) AS total_pendente
+FROM evento ev
+INNER JOIN edicao_evento e ON e.id_evento = ev.id_evento
+INNER JOIN atividade a ON a.id_edicao = e.id_edicao
+INNER JOIN inscricao i ON i.id_atividade = a.id_atividade
+INNER JOIN pagamento pg ON pg.id_inscricao = i.id_inscricao
+GROUP BY e.id_edicao, ev.sigla, e.numero_edicao, e.tema
+ORDER BY total_pago DESC;</pre><table class="resultado"><caption>Tabela 14. Valores recebidos e pendentes por edição (2 linhas)</caption><thead><tr><th>sigla</th><th>numero_edicao</th><th>tema</th><th>total_pago</th><th>total_pendente</th></tr></thead><tbody><tr><td>SECOMP</td><td>1</td><td>Computação e Sociedade</td><td>220,00</td><td>0,00</td></tr><tr><td>SECOMP</td><td>2</td><td>Inteligência Artificial no Dia a Dia</td><td>80,00</td><td>60,00</td></tr></tbody></table></div>
+<p>A quarta soma a carga horária certificada de cada pessoa:</p>
+<div class="consulta"><pre>SELECT p.nome,
+       COUNT(*) AS certificados,
+       SUM(c.carga_horaria) AS carga_horaria_total
+FROM pessoa p
+INNER JOIN certificado c ON c.id_pessoa = p.id_pessoa
+GROUP BY p.id_pessoa, p.nome
+ORDER BY carga_horaria_total DESC, p.nome ASC;</pre><table class="resultado"><caption>Tabela 15. Carga horária certificada por pessoa (10 linhas)</caption><thead><tr><th>nome</th><th>certificados</th><th>carga_horaria_total</th></tr></thead><tbody><tr><td>Carlos Eduardo Lima</td><td>1</td><td>20</td></tr><tr><td>Ricardo Alves Pereira</td><td>1</td><td>10</td></tr><tr><td>Ana Beatriz Oliveira</td><td>3</td><td>9</td></tr><tr><td>Bruno Henrique Silva</td><td>2</td><td>8</td></tr><tr><td>Camila Rodrigues Alves</td><td>2</td><td>8</td></tr><tr><td>Diego Fernandes Costa</td><td>2</td><td>8</td></tr><tr><td>Eduarda Martins Souza</td><td>1</td><td>4</td></tr><tr><td>Felipe Augusto Ramos</td><td>1</td><td>4</td></tr><tr><td>Fernanda Souza Martins</td><td>1</td><td>4</td></tr><tr><td>Rodrigo Tavares Lemos</td><td>1</td><td>4</td></tr></tbody></table></div>
+
+<h2>7. Conclusões</h2>
+<p>O banco de dados projetado reúne em um só lugar as informações que hoje ficam espalhadas em formulários,
+listas e planilhas. Usar uma única tabela de pessoas com papéis por edição evitou repetir cadastros e
+atendeu ao requisito de uma pessoa ter papéis diferentes em eventos diferentes. As restrições
+<code>UNIQUE</code> compostas e <code>CHECK</code> fazem o próprio banco impedir duplicidades e dados
+inconsistentes, que eram o principal problema do controle manual.</p>
+<p>As consultas mostraram que é possível gerar as listas de inscritos, os certificados e os relatórios de
+pagamento e de participação por curso pedidos no enunciado. Como trabalho futuro, regras que dependem de
+várias linhas, como o limite de vagas e a frequência mínima para o certificado, poderiam ser implementadas
+com <i>triggers</i>.</p>
+
+<h2>Referências</h2>
+<div class="referencias">
+  <p>Elmasri, R. e Navathe, S. B. (2011). <i>Sistemas de Banco de Dados</i>, Pearson Addison Wesley, 6ª edição.</p>
+  <p>Heuser, C. A. (2009). <i>Projeto de Banco de Dados</i>, Bookman, 6ª edição.</p>
+  <p>Oracle (2024). <i>MySQL 8.4 Reference Manual</i>. Disponível em: https://dev.mysql.com/doc/refman/8.4/en/.</p>
+</div>
+
+</body>
+</html>
