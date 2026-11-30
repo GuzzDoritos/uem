@@ -1,103 +1,122 @@
 #lang racket
-
-;; =============================================================================
-;; Definições de Tipos de Dados (Memória Principal)
-;; =============================================================================
+(require rackunit)
 
 (struct no-palavra (palavra cont esq dir) #:transparent)
-;; Representa um nó de uma Árvore Binária de Busca (ABB) de palavras
-;;   palavra : String      - a palavra armazenada no nó
-;;   cont    : Natural     - quantidade de ocorrências da palavra no texto
-;;   esq     : ABB-Palavra - subárvore esquerda (palavras alfabeticamente menores)
-;;   dir     : ABB-Palavra - subárvore direita (palavras alfabeticamente maiores)
+;; Uma ArvorePalavras é
+;; - empty; ou
+;; - (no-palavra String Natural ArvorePalavras ArvorePalavras), onde
+;;   no-palavra é uma estrutura com os campos palavra, cont (quantas vezes a
+;;   palavra apareceu), esq e dir. As palavras de esq são menores que palavra
+;;   e as de dir são maiores (comparação com string<?).
 
-;; ABB-Palavra é um dos dois valores:
-;; - empty (árvore vazia)
-;; - (no-palavra palavra cont esq dir)
+(struct par (palavra cont) #:transparent)
+;; Um Par é (par String Natural), onde par é uma estrutura com a palavra e a
+;; quantidade de vezes que ela apareceu no texto.
 
-(struct par-palavra (palavra cont) #:transparent)
-;; Representa um par contendo uma palavra e sua respectiva contagem total
-;;   palavra : String  - a palavra encontrada no texto
-;;   cont    : Natural - quantidade de vezes que a palavra apareceu
-
-;; =============================================================================
-;; Funções Auxiliares de Contagem (Árvore Binária de Busca)
-;; =============================================================================
-
-;; String ABB-Palavra -> ABB-Palavra
-;; Insere uma palavra na ABB de palavras. Caso a palavra já exista na árvore,
-;; incrementa sua contagem em 1; caso contrário, cria um novo nó com contagem 1.
+;; String ArvorePalavras -> ArvorePalavras
+;; Insere a palavra na árvore t. Se a palavra já está em t, soma 1 na sua
+;; contagem; senão cria um nó novo com contagem 1.
 (define (insere-palavra palavra t)
   (cond
     [(empty? t)
      (no-palavra palavra 1 empty empty)]
-    [(equal? palavra (no-palavra-palavra t))
+    [(string=? palavra (no-palavra-palavra t))
      (struct-copy no-palavra t [cont (add1 (no-palavra-cont t))])]
     [(string<? palavra (no-palavra-palavra t))
-     (struct-copy no-palavra t [esq (insere-palavra palavra (no-palavra-esq t))])]
+     (struct-copy no-palavra t
+                  [esq (insere-palavra palavra (no-palavra-esq t))])]
     [else
-     (struct-copy no-palavra t [dir (insere-palavra palavra (no-palavra-dir t))])]))
+     (struct-copy no-palavra t
+                  [dir (insere-palavra palavra (no-palavra-dir t))])]))
 
-;; Lista(String) -> ABB-Palavra
-;; Constrói uma ABB-Palavra a partir de uma lista de palavras usando foldr.
-(define (constroi-abb-palavras lst-palavras)
-  (foldr insere-palavra empty lst-palavras))
+(check-equal? (insere-palavra "b" empty)
+              (no-palavra "b" 1 empty empty))
+(check-equal? (insere-palavra "b" (no-palavra "b" 1 empty empty))
+              (no-palavra "b" 2 empty empty))
+(check-equal? (insere-palavra "a" (no-palavra "b" 1 empty empty))
+              (no-palavra "b" 1 (no-palavra "a" 1 empty empty) empty))
+(check-equal? (insere-palavra "c" (no-palavra "b" 1 empty empty))
+              (no-palavra "b" 1 empty (no-palavra "c" 1 empty empty)))
 
-;; ABB-Palavra -> Lista(par-palavra)
-;; Converte uma ABB-Palavra em uma lista de estruturas par-palavra.
-(define (abb->lista t)
+;; Lista(String) -> ArvorePalavras
+;; Cria a árvore com a contagem de todas as palavras de lst.
+(define (conta-na-arvore lst)
+  (foldr insere-palavra empty lst))
+
+(check-equal? (conta-na-arvore empty) empty)
+(check-equal? (conta-na-arvore (list "a" "b" "a"))
+              (no-palavra "a" 2 empty (no-palavra "b" 1 empty empty)))
+
+;; ArvorePalavras -> Lista(Par)
+;; Devolve uma lista com um Par para cada nó da árvore t.
+(define (arvore->lista t)
   (cond
     [(empty? t)
      empty]
     [else
-     (cons (par-palavra (no-palavra-palavra t)
-                        (no-palavra-cont t))
-           (append (abb->lista (no-palavra-esq t))
-                   (abb->lista (no-palavra-dir t))))]))
+     (cons (par (no-palavra-palavra t) (no-palavra-cont t))
+           (append (arvore->lista (no-palavra-esq t))
+                   (arvore->lista (no-palavra-dir t))))]))
 
-;; =============================================================================
-;; Funções Auxiliares de Ordenação e Seleção (Quicksort - Slide 07)
-;; =============================================================================
+(check-equal? (arvore->lista empty) empty)
+(check-equal? (arvore->lista (conta-na-arvore (list "a" "b" "a")))
+              (list (par "a" 2) (par "b" 1)))
 
-;; par-palavra par-palavra -> Booleano
-;; Verifica se o par a deve preceder o par b na ordenação:
-;; 1. Ordem decrescente de contagem (maior cont vem primeiro);
-;; 2. Em caso de empate na contagem, ordem alfabética crescente (string<?).
-(define (precede? a b)
-  (or (> (par-palavra-cont a) (par-palavra-cont b))
-      (and (= (par-palavra-cont a) (par-palavra-cont b))
-           (string<? (par-palavra-palavra a) (par-palavra-palavra b)))))
+;; Par Par -> Booleano
+;; Devolve #t se a vem antes de b na saída: quem tem a maior contagem vem
+;; antes, e no empate vem antes a palavra menor (string<?, então
+;; maiúsculas vêm antes de minúsculas).
+(define (vem-antes? a b)
+  (or (> (par-cont a) (par-cont b))
+      (and (= (par-cont a) (par-cont b))
+           (string<? (par-palavra a) (par-palavra b)))))
 
-;; Lista(par-palavra) -> Lista(par-palavra)
-;; Ordena uma lista de par-palavra (sem palavras repetidas) utilizando Quicksort,
-;; conforme apresentado no Slide 07.
+(check-equal? (vem-antes? (par "a" 5) (par "b" 2)) #t)
+(check-equal? (vem-antes? (par "a" 2) (par "b" 5)) #f)
+(check-equal? (vem-antes? (par "a" 3) (par "b" 3)) #t)
+(check-equal? (vem-antes? (par "b" 3) (par "a" 3)) #f)
+(check-equal? (vem-antes? (par "Z" 3) (par "a" 3)) #t)
+
+;; Lista(Par) -> Lista(Par)
+;; Ordena lst com o quicksort, usando vem-antes? para comparar.
+;; lst não pode ter palavras repetidas.
 (define (quicksort lst)
   (if (empty? lst)
       empty
       (let ([pivo (first lst)])
-        (append (quicksort (filter (curryr precede? pivo) lst))
+        (append (quicksort (filter (curryr vem-antes? pivo) lst))
                 (list pivo)
-                (quicksort (filter (curry precede? pivo) lst))))))
+                (quicksort (filter (curry vem-antes? pivo) lst))))))
 
-;; Lista(Qualquer) Inteiro -> Lista(Qualquer)
-;; Retorna uma lista com os primeiros n elementos de lst (ou toda a lista
-;; caso n seja maior ou igual ao tamanho de lst).
-(define (primeiros-n lst n)
+(check-equal? (quicksort empty) empty)
+(check-equal? (quicksort (list (par "a" 1)))
+              (list (par "a" 1)))
+(check-equal? (quicksort (list (par "c" 1) (par "b" 3) (par "a" 1)
+                               (par "d" 7)))
+              (list (par "d" 7) (par "b" 3) (par "a" 1) (par "c" 1)))
+
+;; Lista(X) Natural -> Lista(X)
+;; Devolve os n primeiros elementos de lst, ou a lista toda se ela tiver
+;; menos de n elementos.
+(define (primeiros lst n)
   (cond
-    [(or (<= n 0) (empty? lst))
+    [(or (zero? n) (empty? lst))
      empty]
     [else
      (cons (first lst)
-           (primeiros-n (rest lst) (sub1 n)))]))
+           (primeiros (rest lst) (sub1 n)))]))
 
-;; =============================================================================
-;; Formatação e Função Principal conta-palavras
-;; =============================================================================
+(check-equal? (primeiros empty 3) empty)
+(check-equal? (primeiros (list 1 2 3) 0) empty)
+(check-equal? (primeiros (list 1 2 3 4) 2) (list 1 2))
+(check-equal? (primeiros (list 1 2) 5) (list 1 2))
 
-;; par-palavra -> String
-;; Formata um par-palavra como uma linha no padrão "palavra contagem\n".
-(define (formata-par par)
-  (format "~a ~a\n" (par-palavra-palavra par) (par-palavra-cont par)))
+;; Par -> String
+;; Devolve a linha da saída para p: a palavra, um espaço e a contagem.
+(define (par->linha p)
+  (format "~a ~a\n" (par-palavra p) (par-cont p)))
+
+(check-equal? (par->linha (par "the" 1642)) "the 1642\n")
 
 ;;funcao que recebe a string contendo as palavras a serem contados e retorna
 ;;a string a ser escrita no arquivo de saida, onde essa string eh formada
@@ -105,12 +124,15 @@
 ;;string de entrada.
 ;; String Inteiro -> String
 (define (conta-palavras text n)
-  (define palavras (string-split text))
-  (define arv (constroi-abb-palavras palavras))
-  (define lista-unica (abb->lista arv))
-  (define lista-ordenada (quicksort lista-unica))
-  (define selecionadas (primeiros-n lista-ordenada n))
-  (foldr string-append "" (map formata-par selecionadas)))
+  (define pares (arvore->lista (conta-na-arvore (string-split text))))
+  (foldr string-append
+         ""
+         (map par->linha (primeiros (quicksort pares) n))))
+
+(check-equal? (conta-palavras "" 3) "")
+(check-equal? (conta-palavras "b a c a b a" 2) "a 3\nb 2\n")
+(check-equal? (conta-palavras "b a c a b a" 10) "a 3\nb 2\nc 1\n")
+(check-equal? (conta-palavras "o a O A o" 3) "o 2\nA 1\nO 1\n")
 
 
 

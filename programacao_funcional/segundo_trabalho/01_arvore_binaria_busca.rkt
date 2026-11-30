@@ -1,49 +1,32 @@
 #lang racket
 (require rackunit)
 
-;; Uso de IA: o Claude (Anthropic) revisou este arquivo em relação ao enunciado
-;; e ao estilo da disciplina. A partir da revisão, ele reorganizou os exemplos
-;; (agora após cada função), criou novos exemplos (inclusive para menor-chave),
-;; renomeou as árvores de exemplo e ajustou os comentários. A implementação das
-;; funções não foi alterada nessa revisão.
-
-;; =============================================================================
-;; Definição de Dados - Árvore Binária de Busca (ABB)
-;; =============================================================================
+;; Problema 1 - Árvore binária de busca
 
 (struct no (chave esq dir) #:transparent)
-;; Representa um nó de uma Árvore Binária de Busca (ABB)
-;;   chave : Número - valor da chave armazenada no nó
-;;   esq   : ABB    - subárvore esquerda (chaves menores que chave)
-;;   dir   : ABB    - subárvore direita (chaves maiores que chave)
+;; Uma ABB (árvore binária de busca) é
+;; - empty; ou
+;; - (no Número ABB ABB), onde no é uma estrutura com os campos chave, esq e
+;;   dir. Todas as chaves de esq são menores que chave e todas as chaves de
+;;   dir são maiores que chave.
 
-;; ABB (Árvore Binária de Busca) é um dos dois valores:
-;; - empty (árvore vazia)
-;; - (no chave esq dir), onde esq e dir são ABBs
-
-;; Árvores usadas nos exemplos. A árvore arv-completa é:
-;;         10
-;;        /  \
-;;       5    15
-;;      / \   / \
-;;     3   7 12  18
-(define arv-vazia empty)
-(define arv-so-raiz (no 10 empty empty))
-(define arv-tres-nos
-  (no 10 (no 5 empty empty) (no 15 empty empty)))
-(define arv-completa
-  (no 10
-      (no 5 (no 3 empty empty) (no 7 empty empty))
-      (no 15 (no 12 empty empty) (no 18 empty empty))))
-
-;; =============================================================================
-;; Operações da Árvore Binária de Busca
-;; =============================================================================
+;; Árvores usadas nos exemplos
+;;
+;; t3        10
+;;          /  \
+;;         5    15
+;;        / \   / \
+;;       3   7 12  18
+(define t0 (no 10 empty empty))
+(define t1 (no 10 (no 5 empty empty) empty))
+(define t2 (no 10 (no 5 empty empty) (no 15 empty empty)))
+(define t3 (no 10
+               (no 5 (no 3 empty empty) (no 7 empty empty))
+               (no 15 (no 12 empty empty) (no 18 empty empty))))
 
 ;; ABB Número -> ABB
-;; a. Insere um nó com o valor de chave na árvore binária de busca t.
-;; Caso a chave já exista em t, produz uma árvore igual a t, sem duplicar a
-;; chave.
+;; Insere a chave na árvore t. Se a chave já existe em t, devolve t sem
+;; alteração (não existem chaves repetidas).
 (define (insere-abb t chave)
   (cond
     [(empty? t)
@@ -55,31 +38,17 @@
     [else
      t]))
 
-;; Inserção em árvore vazia
-(check-equal? (insere-abb arv-vazia 10) arv-so-raiz)
-;; Inserção à esquerda e à direita da raiz
-(check-equal? (insere-abb arv-so-raiz 5)
-              (no 10 (no 5 empty empty) empty))
-(check-equal? (insere-abb arv-so-raiz 15)
-              (no 10 empty (no 15 empty empty)))
-(check-equal? (insere-abb (insere-abb arv-so-raiz 5) 15)
-              arv-tres-nos)
-;; Inserção em níveis mais profundos
-(check-equal? (insere-abb
-               (insere-abb
-                (insere-abb
-                 (insere-abb arv-tres-nos 3)
-                 7)
-                12)
-               18)
-              arv-completa)
-;; Inserção de chave já existente mantém a árvore inalterada
-(check-equal? (insere-abb arv-completa 7) arv-completa)
+(check-equal? (insere-abb empty 10) t0)
+(check-equal? (insere-abb t0 5) t1)
+(check-equal? (insere-abb t0 15) (no 10 empty (no 15 empty empty)))
+(check-equal? (insere-abb t1 15) t2)
+(check-equal? (insere-abb (insere-abb (insere-abb (insere-abb t2 3) 7) 12) 18)
+              t3)
+(check-equal? (insere-abb t3 7) t3)
 
 ;; ABB Número -> ABB
-;; c. Busca um nó com o valor de chave na árvore binária de busca t.
-;; Produz a subárvore enraizada no nó encontrado, ou empty caso a chave não
-;; exista.
+;; Busca o nó com a chave na árvore t. Devolve a subárvore que tem esse nó
+;; como raiz, ou empty se a chave não está em t.
 (define (busca-abb t chave)
   (cond
     [(empty? t)
@@ -91,18 +60,17 @@
     [else
      (busca-abb (no-dir t) chave)]))
 
-(check-equal? (busca-abb arv-vazia 10) empty)
-(check-equal? (busca-abb arv-completa 10) arv-completa)
-(check-equal? (busca-abb arv-completa 5)
+(check-equal? (busca-abb empty 10) empty)
+(check-equal? (busca-abb t3 10) t3)
+(check-equal? (busca-abb t3 5)
               (no 5 (no 3 empty empty) (no 7 empty empty)))
-(check-equal? (busca-abb arv-completa 12)
-              (no 12 empty empty))
-(check-equal? (busca-abb arv-completa 99) empty)
-(check-equal? (busca-abb arv-completa 1) empty)
+(check-equal? (busca-abb t3 12) (no 12 empty empty))
+(check-equal? (busca-abb t3 99) empty)
+(check-equal? (busca-abb t3 1) empty)
 
 ;; ABB -> Número
-;; Encontra a menor chave presente na árvore t (nó mais à esquerda).
-;; Requer que t não seja vazia.
+;; Devolve a menor chave de t, que fica no nó mais à esquerda.
+;; t não pode ser vazia.
 (define (menor-chave t)
   (cond
     [(empty? (no-esq t))
@@ -110,16 +78,15 @@
     [else
      (menor-chave (no-esq t))]))
 
-(check-equal? (menor-chave arv-so-raiz) 10)
-(check-equal? (menor-chave arv-tres-nos) 5)
-(check-equal? (menor-chave arv-completa) 3)
-(check-equal? (menor-chave (no-dir arv-completa)) 12)
+(check-equal? (menor-chave t0) 10)
+(check-equal? (menor-chave t2) 5)
+(check-equal? (menor-chave t3) 3)
+(check-equal? (menor-chave (no-dir t3)) 12)
 
 ;; ABB Número -> ABB
-;; b. Remove o nó com o valor de chave da árvore binária de busca t.
-;; Caso a chave não exista em t, produz uma árvore igual a t.
-;; Caso o nó possua dois filhos, substitui sua chave pelo sucessor em-ordem
-;; (menor chave da subárvore direita) e remove o sucessor da subárvore direita.
+;; Remove o nó com a chave da árvore t. Se a chave não está em t, devolve t.
+;; Quando o nó removido tem dois filhos, ele é substituído pelo sucessor
+;; (menor chave da subárvore direita), que é removido da subárvore direita.
 (define (remove-abb t chave)
   (cond
     [(empty? t)
@@ -128,61 +95,48 @@
      (struct-copy no t [esq (remove-abb (no-esq t) chave)])]
     [(> chave (no-chave t))
      (struct-copy no t [dir (remove-abb (no-dir t) chave)])]
+    [(empty? (no-esq t))
+     (no-dir t)]
+    [(empty? (no-dir t))
+     (no-esq t)]
     [else
-     (cond
-       [(empty? (no-esq t))
-        (no-dir t)]
-       [(empty? (no-dir t))
-        (no-esq t)]
-       [else
-        (define sucessor (menor-chave (no-dir t)))
-        (no sucessor
-            (no-esq t)
-            (remove-abb (no-dir t) sucessor))])]))
+     (define sucessor (menor-chave (no-dir t)))
+     (no sucessor
+         (no-esq t)
+         (remove-abb (no-dir t) sucessor))]))
 
-;; 1. Remoção em árvore vazia e de chave inexistente
-(check-equal? (remove-abb arv-vazia 10) empty)
-(check-equal? (remove-abb arv-completa 42) arv-completa)
-
-;; 2. Remoção da única chave da árvore
-(check-equal? (remove-abb arv-so-raiz 10) empty)
-
-;; 3. Remoção de nó folha (sem filhos: chave 3)
-(check-equal? (remove-abb arv-completa 3)
+;; árvore vazia e chave que não existe
+(check-equal? (remove-abb empty 10) empty)
+(check-equal? (remove-abb t3 42) t3)
+;; único nó da árvore
+(check-equal? (remove-abb t0 10) empty)
+;; folha
+(check-equal? (remove-abb t3 3)
               (no 10
                   (no 5 empty (no 7 empty empty))
                   (no 15 (no 12 empty empty) (no 18 empty empty))))
-
-;; 4. Remoção de nó com apenas 1 filho à direita
-;; (após remover 3, o nó 5 tem apenas o filho 7)
-(define arv-sem-3 (remove-abb arv-completa 3))
-(check-equal? (remove-abb arv-sem-3 5)
+;; nó só com filho direito (5 depois de remover o 3)
+(check-equal? (remove-abb (remove-abb t3 3) 5)
               (no 10
                   (no 7 empty empty)
                   (no 15 (no 12 empty empty) (no 18 empty empty))))
-
-;; 5. Remoção de nó com apenas 1 filho à esquerda
-;; (após remover 7, o nó 5 tem apenas o filho 3)
-(define arv-sem-7 (remove-abb arv-completa 7))
-(check-equal? (remove-abb arv-sem-7 5)
+;; nó só com filho esquerdo (5 depois de remover o 7)
+(check-equal? (remove-abb (remove-abb t3 7) 5)
               (no 10
                   (no 3 empty empty)
                   (no 15 (no 12 empty empty) (no 18 empty empty))))
-
-;; 6. Remoção de nó com 2 filhos em que o sucessor é o próprio filho direito
-(check-equal? (remove-abb arv-completa 5)
+;; nó com dois filhos
+(check-equal? (remove-abb t3 5)
               (no 10
                   (no 7 (no 3 empty empty) empty)
                   (no 15 (no 12 empty empty) (no 18 empty empty))))
-
-;; 7. Remoção da raiz com 2 filhos (o sucessor 12 está na subárvore direita)
-(check-equal? (remove-abb arv-completa 10)
+;; raiz com dois filhos, sucessor é o 12
+(check-equal? (remove-abb t3 10)
               (no 12
                   (no 5 (no 3 empty empty) (no 7 empty empty))
                   (no 15 empty (no 18 empty empty))))
-
-;; 8. Remoção em que o sucessor (12) possui um filho à direita (13)
-(check-equal? (remove-abb (insere-abb arv-completa 13) 10)
+;; sucessor (12) com filho à direita (13)
+(check-equal? (remove-abb (insere-abb t3 13) 10)
               (no 12
                   (no 5 (no 3 empty empty) (no 7 empty empty))
                   (no 15 (no 13 empty empty) (no 18 empty empty))))
