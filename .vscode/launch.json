@@ -1,0 +1,35 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "SO: simulador RR (mini.txt, quantum 2)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/sistemas_operacionais/trabalho/simulador/main.py",
+      "args": ["entradas/mini.txt", "rr", "2", "-v"],
+      "cwd": "${workspaceFolder}/sistemas_operacionais/trabalho/simulador",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "SO: simulador FCFS (mini.txt)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/sistemas_operacionais/trabalho/simulador/main.py",
+      "args": ["entradas/mini.txt", "fcfs", "-v"],
+      "cwd": "${workspaceFolder}/sistemas_operacionais/trabalho/simulador",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "SO: simulador SRTN (mini.txt)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/sistemas_operacionais/trabalho/simulador/main.py",
+      "args": ["entradas/mini.txt", "srtn", "-v"],
+      "cwd": "${workspaceFolder}/sistemas_operacionais/trabalho/simulador",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    }
+  ]
+}
